@@ -1,0 +1,145 @@
+/dts-v1/;
+
+// OnePlus 15 (CPH2747, infiniti).
+// Every value here is verified against the Android device tree, Linux kaanapali drivers, and live device reads.
+/ {
+	name = "infiniti";                      // what the loader puts in /chosen/darwin-board
+	description = "OnePlus 15";
+	soc = "sm8850";
+
+	// Enabled iteratively as each driver is verified on OnePlus 15 (infiniti).
+	features = "adsp", "battery-uefi", "bluetooth-wcn-uart", "buttons-pmic", "cpufreq-scmi", "ddr-rpmh", "display-scan", "haptic-qcom-hv", "speaker-tfa9865", "torch-pm8350c", "touch-synaptics";
+
+	// Hexagon ADSP + SLPI (remoteproc-adsp@3000000): split DTB (pas 0x24) + main ADSP (pas 1).
+	// Verified from phone.dts (adspslpi_mem @ 0xa1400000/0x5000000, q6_adsp_dtb_mem @ 0xa1380000/0x80000).
+	// Audio uses AudioReach/GPR on SM8850 (no apr_audio_svc channel); FastRPC + SSC serve sensors.
+	adsp {
+		firmware = "fw";
+		memory = <0xa1400000>;
+		memory-size = <0x5000000>;
+		dtb-memory = <0xa1380000>;
+		dtb-memory-size = <0x80000>;
+		dtb-pas-id = <0x24>;
+		no-apr;
+		no-pmic-glink;
+	};
+
+	// Flash LED module on PMH0101 (slave 1, ee00 -> PPID 0x1ee, type 0x18 subtype 0x07)
+	// and its Gen2 temperature alarm (slave 1, 0a00 -> PPID 0x10a, subtype 0x09).
+	torch {
+		flash = <0x1ee>;
+		alarm = <0x10a>;
+	};
+
+	// Qualcomm PMIC HV-Haptics (HAP530_HV) on PMIH010x@7 (SPMI Bus 1, 0xf000/0xf100/0xf200),
+	// with hap_cfg_sdam on PMK8850@0 (SPMI Bus 0, sdam@9d00 -> PPID 0x09d).
+	// Verified from phone.dts and ColorOS dmesg: 0816 LRA, 7692 us (~130 Hz), 1600 mV steady, 3600 mV FIFO tap.
+	haptic-hv {
+		cfg-ppid = <0x7f0>;
+		ptn-ppid = <0x7f1>;
+		hbst-ppid = <0x7f2>;
+		sdam-ppid = <0x09d>;
+		spmi-bus = <1>;
+		vmax-mv = <1600>;
+		tap-vmax-mv = <3600>;
+		lra-period-us = <7692>;
+	};
+
+	// Over SCMI the floors are where the firmware left each domain; thermal { } enables TSENS monitoring.
+	thermal {
+		floor-mhz = <1000 1100>;
+	};
+
+	// Hardware keys on PMK8850 (slave 0, pon@1300) and PMH0101 (slave 1, GPIO6 = 0x88+5 = 0x8d).
+	buttons {
+		pon = <0x013>;
+		pon-name = "the PMK8850's power-on block";
+		volume-up = <0x18d>;
+		volume-up-name = "GPIO6 of the PMH0101";
+	};
+
+	// The panel: qcom,mdss_dsi_panel_AD296_P_3_A0020_dsc_cmd ("AD296 P 3 A0020 dsc cmd mode panel")
+	// Verified from phone.dts (bl-min=1, normal-max=0xdbb=3515, default=0x666=1638, inverted-dbv=msb-first).
+	backlight {
+		type = "dcs";
+		panel-mode = "command";
+		min = <1>;
+		max = <3515>;
+		restore = <1638>;
+		bytes = <2>;
+		byte-order = "msb-first";
+	};
+
+	// The PMIC's real-time clock, read once at boot (rtc=0 leaves it alone): SPMI slave << 8 | the high byte
+	// of its RTC_RW block's registers.
+	rtc {
+		peripheral = <0x061>;
+		name = "the PMK8850's RTC";
+	};
+
+	// The microphones' codec, for the feature "mic-wcd938x": its reset pin is from the tree.
+	mic {
+		codec-reset = <161>;
+	};
+
+	// Two NXP TFA9865 smart speaker amplifiers on I2C (qupv3_se9_i2c: gpio80 SDA, gpio83 SCL),
+	// addresses 0x34 (left / slot 0) and 0x35 (right / slot 1), active-low resets gpio2 & gpio160,
+	// fed by Primary MI2S (gpio122 SCK, gpio125 WS, gpio123 SD0, gpio124 SD1, func 1).
+	speaker {
+		sda = <80>;
+		scl = <83>;
+		addresses = <0x34 0x35>;
+		resets = <2 160>;
+		sound-pins = <122 125 123 124>;
+		sound-function = <1>;
+		tdm = <0>;
+		i2s-sd-line = <2>;
+	};
+
+	// Synaptics S3910 TCM touchscreen on qupv3_se19_spi (QUP4 SE0, spi@1a80000).
+	// Verified from phone.dts + upstream Linux gcc-kaanapali.c + pinctrl-kaanapali.c.
+	touch {
+		serial-engine = <0x01a80000>;
+		clocks = <0x23548 0x2354c 0xa9004>;
+		clock-source = <0xa9014>;
+		vote-register = <0x52018>;
+		votes = <25 24 22 23 26>;
+		bus-pins = <48 49 50 51>;
+		interrupt = <158>;
+		reset = <159>;
+		io-supply = "L4B_E0";
+		analog-enable-ppid = <0x390>;
+		coordinates = <12719 27719>;
+	};
+
+	// WCN7861 (Brahma) Bluetooth over QUP3 SE5 4-wire UART (qupv3_se18_4uart @ 0x01994000).
+	// Verified from phone.dts + gcc-kaanapali.c + pinctrl-kaanapali.c + ColorOS cmd_db/clk_summary/regulator_summary.
+	// BT_EN is PMH0104@9 GPIO5 (PPID 0x98c) on SPMI bus 1 (spmi1_bus@c437000, ch 2234, bus1 idx 186, EE 0).
+	bluetooth {
+		serial-engine = <0x01994000>;
+		wrapper = <0x019c0000>;
+		clocks = <0x233f0 0x233f4 0xa8630>;
+		clock-source = <0xa8640>;
+		vote-register = <0x52018>;
+		votes = <11 10 8 9 17>;
+		uart-pins = <24 25 26 27>;
+		uart-function = <1>;
+		enable-ppid = <0x98c>;
+		enable-bus = <1>;
+		enable-power-source = <1>;
+		peri-rom;
+		sw-ctrl = <18>;
+		supplies = "L2G_E0", "L3G_E0", "S1J_E1", "S2J_E1", "S7F_E0", "S8F_E0";
+		supply-mv = <1800 1200 892 892 1328 1876>;
+		// S7F_E0 (pmh0110_f_s7) is shared with 1d84000.ufshc (qcom,vccq-parent-supply): never vote it off.
+		supply-keep-on = "S7F_E0";
+		rf-clock = "C1A_E0";
+	};
+
+	// Verified from phone.dts splash_region and Mu-Silicium infiniti MemoryMapLib.c (1272x2772x32).
+	loader {
+		fb-base = <0xfc800000>;
+		uefi-charger;
+		uefi-charger-noself;
+	};
+};

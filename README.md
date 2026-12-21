@@ -1,0 +1,57 @@
+# OnePlus 15 (`infiniti`)
+
+| | |
+| --- | --- |
+| Device | OnePlus 15 (`CPH2747`, project `24831`) |
+| SoC | Qualcomm Snapdragon 8 Elite Gen 5 (SM8850 / `canoe` / `kaanapali`); `soc.dtsi` |
+| State | XNU Darwin 27 kernel + hardware driver stack verified on the phone (6 Oryon cores, display/backlight, Synaptics S3910 touch, buttons, RTC, UEFI 2S battery, SCMI CPU perf, RPMh DDR, TSENS thermal, UFSHCI 4.0 native read, PMH0101 torch, PMIH010x HAP530_HV haptics, WCN7861 Bluetooth Peri ROM, Hexagon ADSP + FastRPC + 7 SSC sensors, and AudioReach GPR + dual NXP TFA9866 speakers), last verified 2026-12-21. |
+
+With the default configuration (`log-other-cpu` unset and no `storage { }` section), nothing in this procedure writes to the phone's storage. It runs from RAM via UEFI (`xnuloader`); a reboot brings Android / ColorOS back. (Enabling `log-other-cpu` in `loader { }` would write boot logs to a `logdump` partition.) It needs an unlocked bootloader.
+
+## State
+
+| What | Feature / boot argument | State |
+| --- | --- | --- |
+| Kernel bring-up (6 Oryon cores) | `bootcpu=2 cpus=7` | Seen working on the phone (2026-12-21; 60s+ sustained runs, clean return to loader) |
+| Display & scanout timing | `display-scan` / `display_probe=1 fb_scan=1` | Seen working on the phone (`1272x2772` @ 120 Hz, `AD296 P 3 A0020` DSC command panel) |
+| Brightness | `backlight { }` / `backlight=2` | Seen working on the phone (MIPI DCS 2-byte MSB-first, `1..3515`, restore `1638`) |
+| Touch | `touch-synaptics` / `touchscreen=1` | Seen working on the phone (Synaptics S3910 TCM v1 on QUP4 SE0 SPI, 10 contacts) |
+| Buttons & RTC | `buttons-pmic`, `rtc { }` / `buttons=1` | Seen working on the phone (PMK8850 PON + RTC, PMH0101 GPIO6 vol-up via SPMI v8) |
+| Battery (UEFI) | `battery-uefi` / `battery=1` | Seen working on the phone (`uefi-charger-noself` ABI, 2S pack telemetry) |
+| CPU frequency & DDR | `cpufreq-scmi`, `ddr-rpmh` / `scmi_perf=2 ddr=2` | Seen working on the phone (SCMI Perf v4.0 2 domains; RPMh v3 `MC0`/`SH0`) |
+| Temperature | `thermal { }` / `thermal=2` | Seen working on the phone (7 TSENS blocks) |
+| Storage (UFS RO + Native) | `ufs=2 ufs_native=1` | Seen working on the phone (UFSHCI 4.0, 6 LUNs, 32-slot parallel reads verified byte-for-byte) |
+| Flashlight / Torch | `torch-pm8350c` / `torch=2` | Seen working on the phone (PMH0101 flash LED `0x1ee` + Gen2 temp alarm `0x10a`) |
+| Haptics | `haptic-qcom-hv` / `haptic=1..5` | Seen working on the phone (PMIH010x `HAP530_HV` on SPMI bus 1, 0816 LRA FIFO + direct play) |
+| Bluetooth UART | `bluetooth-wcn-uart` / `bt=1` | Seen working on the phone (WCN7861 on QUP3 SE5, Peri ROM wakeup + GETVER; full `bt=2` firmware upload pending) |
+| ADSP & SSC Sensors | `adsp` / `adsp=1 sensors=1` | Seen working on the phone (split PAS `0x24`+`0x1`, `no-pmic-glink`, FastRPC `sensorspd`, 7 sensors: `lsm6dsv` accel/gyro, `ak0991x` mag, `tcs3760` front `wise_rgb` ALS + prox, `pedometer`, `pick_up_motion`) |
+| Audio (Speakers) | `speaker-tfa9865` / `adsp=1 sound=1` (`speaker_probe=1..2`) | Seen working on the phone (AudioReach GPR over `adsp_apps` + dual NXP TFA9866 @ `0x34`/`0x35` on Primary MI2S SD1, 48 kHz 24-bit Q27 audible playback) |
+| GPU / Wi-Fi / Camera | — | Not yet brought up (Adreno 840v2, WCN7861 PCIe Wi-Fi, camera) |
+
+`tools/device.py add --from https://github.com/kieled/hakios-device-infiniti` and `tools/boards.py status infiniti` (in a checkout of [`kieled/hakios-xnu-kernel`](https://github.com/kieled/hakios-xnu-kernel) on `port/infiniti-sm8850`, or upstream once merged) list every feature with what it still needs.
+
+## Where the values come from
+
+- **`soc.dtsi`**: Extracted from the OnePlus 15 Android device tree (`/sys/firmware/fdt`), cross-checked against upstream Linux `kaanapali` clock/pinctrl drivers (`gcc-kaanapali.c`, `dispcc-kaanapali.c`, `pinctrl-kaanapali.c`) and live ColorOS `debugfs` (`clk_summary`, `regulator_summary`, `cmd-db`, `spmi` address maps).
+- **`board.dts`**:
+  - `adsp { }`: `remoteproc-adsp@3000000`, `adspslpi_mem`, and `q6_adsp_dtb_mem` reserved-memory regions (`no-apr` for AudioReach GPR; `no-pmic-glink` because PMIC GLINK lives off ADSP).
+  - `speaker { }`: `qupv3_se9_i2c` (`gpio80` SDA, `gpio83` SCL), dual NXP TFA9866 smart amps at `0x34` (left / slot 0) and `0x35` (right / slot 1) with active-low resets `gpio2` and `gpio160`, Primary MI2S (`gpio122..125`, func 1, `i2s-sd-line = <2>` / SD1), and `qcom,msm-audio-ion` SMMU streams `0x1001/0x80` and `0x1041/0x20`.
+  - `touch { }`: `qupv3_se19_spi` (`spi@1a80000`) Synaptics S3910 node, `gcc-kaanapali.c` QUP4 SE0 clocks/RCG, and `pmh0110_d` GPIO9 AVDD enable (`0x390`).
+  - `haptic-hv { }`: `qcom,hv-haptics@f000` on `pmih010x@7` (SPMI bus 1) and `hap_cfg_sdam@9d00` on `pmk8850@0`.
+  - `bluetooth { }`: `qupv3_se18_4uart` (`0x01994000`), `pmh0104@9` GPIO5 (`0x98c`, SPMI bus 1), and RPMh VRM rails (`S7F_E0` marked `supply-keep-on` because it is shared with `1d84000.ufshc`).
+  - `loader { }`: `splash_region` framebuffer (`0xfc800000`), `uefi-charger`, and `uefi-charger-noself` for SM8850 Qualcomm UEFI charger protocol ABI.
+
+## What a boot needs besides this package
+
+- The phone's own signed Hexagon ADSP firmware (`adsp.mdt`, `adsp.b*`, `adsp_dtb.mdt`, `adsp_dtb.b*`) placed in `/fw/` inside the ramdisk (`adsp=1`).
+- Sensor registry files extracted from the phone's vendor/persist sensor directories into `/fw/sensors/` inside the ramdisk, accompanied by `/fw/sensors/manifest` — a newline-delimited, lexicographically sorted list of relative paths under `/fw/sensors/` (for example `json/...` and `registry/...`) that `fastrpc.c` serves to `sensorspd` (`sensors=1`).
+- The phone's own NXP TFA9865/66 speaker container (`/fw/tfa98xx.cnt`) extracted from the phone's vendor firmware into the ramdisk (`adsp=1 sound=1`).
+- An iOS / Darwin userspace image for booting past the kernel into SpringBoard.
+- Launching `loader.efi` under the phone's UEFI (e.g. chained through EFI or `fastboot boot`).
+
+## Notes
+
+- **Multi-core UEFI (SMP DXE):** SM8850 UEFI keeps core `0x100` active alongside core `0x000` (`PSCI_AFFINITY_INFO == 0`). `xnuloader` detects active firmware cores automatically (`othercore_start.c`), keeps Core 0 interrupts unmasked past `NOTE_SECONDS`, and avoids mid-run `QcomChargerDxe` GLINK polling while XNU owns GICD.
+- **OnePlus `PhoenixDxe` watchdog:** `loader.c` disables the 60-second `EFI_OPPO_PHOENIX_PROTOCOL` UEFI timer at startup so USB bench sessions stay alive.
+- **TLMM eGPIO ownership:** On SM8850, pins with `egpio_present` (`BIT(11)`, including QUP4 SE0 `gpio48..51`) boot routed to the island domain; `tlmm.h` sets `egpio_enable` (`BIT(12)`) when APPS configures them and restores prior config on quiesce.
+- **Shared UFS/BT rail (`S7F_E0`):** Never vote `S7F_E0` off when powering down Bluetooth; it backs `1d84000.ufshc` `vccq-parent`.

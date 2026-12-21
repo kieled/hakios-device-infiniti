@@ -1,0 +1,103 @@
+/dts-v1/;
+
+// Qualcomm Snapdragon 8 Elite Gen 5 (SM8850, canoe / kaanapali).
+// Shared SoC peripheral addresses verified from phone.dts and upstream Linux kaanapali drivers.
+/ {
+	name = "sm8850";
+	description = "Qualcomm Snapdragon 8 Elite Gen 5 (SM8850, canoe / kaanapali)";
+
+	// Verified from upstream Linux drivers/clk/qcom/gcc-kaanapali.c and dispcc-kaanapali.c (SM8850).
+	clocks {
+		gcc = <0x00100000>;             // clock-controller@100000 (qcom,canoe-gcc)
+		gcc-disp-ahb-cbcr = <0x27004>;  // GCC_DISP_AHB_CLK
+		dispcc = <0x09ba2000>;          // clock-controller@9ba2000 (qcom,canoe-dispcc, size 0x20000)
+		dispcc-mdss-gdscr = <0x9000>;   // disp_cc_mdss_core_gdsc
+		dispcc-mdss-ahb-cbcr = <0x80c4>; // disp_cc_mdss_ahb_clk
+		dispcc-mdss-pclk0-cbcr = <0x8004>; // disp_cc_mdss_pclk0_clk
+		dispcc-mdss-mdp-cbcr = <0x8010>; // disp_cc_mdss_mdp_clk
+	};
+
+	display {
+		dsi0 = <0x09ac0000>;            // the first DSI controller (cell-index 0), reg "dsi_ctrl"
+		intf1 = <0x0998f000>;           // optional, for "display-scan": the same node's reg "mdp_intf_base"
+	};
+
+	// The SoC's own pins (TLMM): GPIO 0 starts at 0x0f100000 (upstream kaanapali.dtsi reg = <0 0x0f100000 0 0x300000>;
+	// downstream android.dts maps 0x0f000000 with an internal +0x100000 tile offset, while 0x0f000000..0x0f0fffff is XPU-protected).
+	pins {
+		tlmm = <0x0f100000>;
+	};
+
+	// The PMIC arbiter (qcom,canoe-spmi-pmic-arb, SPMI v8), verified from phone.dts:
+	// arbiter@c400000 ("core", "chnls", "obsrvr", "chnl_map") + spmi0_bus@c426000 / spmi1_bus@c437000 ("chnl_owner").
+	spmi {
+		core = <0x0c400000>;            // "core"
+		channel-map = <0x0c403000>;     // "chnl_map" (SPMI v8 channel table, shared across buses)
+		cnfg = <0x0c42a000>;            // "chnl_owner" (SPMI v8 bus 0 owner table)
+		cnfg-bus1 = <0x0c43b000>;       // "chnl_owner" (SPMI v8 bus 1 owner table: pmh0104@9, pmih010x@7)
+		observer = <0x0c4c0000>;        // "obsrvr": reads
+		channels = <0x0c900000>;        // "chnls": writes
+		ee = <0>;                       // qcom,ee
+	};
+
+	// The way to the SoC's other processors (verified from phone.dts).
+	ipc {
+		aoss = <0x0c300000>;            // power-controller@c300000 (qcom,aoss-qmp)
+		ipcc = <0x01106000>;            // qcom,ipcc@1106000
+		smem = <0x81d00000>;            // smem_region@81d00000
+		smem-size = <0x200000>;
+		smem-lock = <0x01f43000>;       // tcsr_mutex_block@1f40000 + hwlock 3 * 0x1000
+	};
+
+	// RPMh (verified from phone.dts: aop_cmd_db_region@81c60000 and apps_rsc@18900000 drv-2).
+	rpmh {
+		cmd-db = <0x81c60000>;
+		cmd-db-size = <0x20000>;
+		rsc = <0x18920000>;             // apps_rsc drv-2
+		tcs-offset = <0xd00>;
+	};
+
+	// The SMMU between the SoC's devices and memory, for the part drivers that give a device its addresses
+	// (the speakers' audio path, the cameras, Wi-Fi). The GPU's own is in adreno { }.
+	smmu {
+		apps = <0x15000000>;            // apps_smmu (the vendor's apps-smmu@15000000; Linux's iommu@15000000)
+		audio-stream = <0x1001 0x80>;   // for "speaker-aw88261"/"speaker-tfa9865": the stream the audio DSP reads our samples on,
+		                                // ID and mask: the iommus of qcom,msm-audio-ion
+		audio-stream-alt = <0x1041 0x20>; // secondary audio SMMU stream from qcom,msm-audio-ion iommus
+		camera-stream = <0x1c00 0x0>;   // for "camera-sm7325": the IFEs' (the iommus of msm_cam_smmu_ife)
+		// FastRPC sensorspd compute-cb@3 (phone.dts: iommus = <apps_smmu 0x1005 0x80>, <apps_smmu 0x1045 0x20>,
+		// reg = <5>, qcom,dsp-iova-format = <1> -> sid 5 << 56).
+		fastrpc-stream = <0x1005 0x80>;
+		fastrpc-stream-alt = <0x1045 0x20>;
+		fastrpc-sid = <5>;
+		fastrpc-sid-pos = <56>;
+	};
+
+	// Temperature, for a board's thermal { }.
+	thermal {
+		tsens = <0x0c229000 0x0c22a000 0x0c22b000 0x0c22c000 0x0c22d000 0x0c22e000 0x0c22f000>; // the TSENS controllers (at most eight), reg "tsens_tm_physical"
+	};
+
+	// CPU performance over SCMI (verified from phone.dts: pdp_scmi_perf protocol@13, pdp_tx at 0x81f08100, pdp0 at 0x19980000).
+	scmi-perf {
+		shmem = <0x81f08100>;
+		mailbox = <0x19980000>;
+		doorbell = <0x104>;
+	};
+
+	// What the loader (arch/arm64/boot/) tells the kernel of the machine, for boards with a loader { } section.
+	platform {
+		io-base = <0x00100000>;         // covers GCC (0x00100000) through APSS/RPMh (0x18920000+)
+		io-size = <0x3ff00000>;
+		psci = "smc";                   // the psci node's method: "smc" or "hvc"
+		gic-dist = <0x17000000>;        // interrupt-controller@17000000 (arm,gic-v3)
+		gic-redist = <0x17080000>;
+		gic-redist-size = <0x200000>;   // 8 * 0x40000
+		gic-redist-stride = <0x40000>;  // redistributor-stride from phone.dts
+		ufs = <0x01d84000>;             // ufs_mem
+		cores = <8>;                    // 6 cores at 0x000..0x500 + 2 prime cores at 0x10000..0x10100
+		core-shift = <8>;               // cluster 0 MPIDR stride
+		core-mpidr = <0x0 0x100 0x200 0x300 0x400 0x500 0x10000 0x10100>;
+		small-cores = <0x3f>;           // cores 0..5 (0x700 vs prime 0x766)
+	};
+};
