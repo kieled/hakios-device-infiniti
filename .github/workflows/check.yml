@@ -12,7 +12,7 @@ permissions:
 env:
   # Kernel repository and branch carrying the SM8850 / infiniti schema extensions.
   # Switch back to oosexgang/hakios-xnu-kernel (default branch) once upstreamed.
-  KERNEL_REPOSITORY: kieled/hakios-xnu-kernel
+  KERNEL_REPOSITORY: kieled/hakios-xnu-kernel-infiniti
   KERNEL_REF: port/infiniti-sm8850
 
 jobs:

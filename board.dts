@@ -8,7 +8,7 @@
 	soc = "sm8850";
 
 	// Enabled iteratively as each driver is verified on OnePlus 15 (infiniti).
-	features = "adsp", "battery-uefi", "bluetooth-wcn-uart", "buttons-pmic", "cpufreq-scmi", "ddr-rpmh", "display-scan", "haptic-qcom-hv", "speaker-tfa9865", "torch-pm8350c", "touch-synaptics";
+	features = "adsp", "battery-uefi", "bluetooth-wcn-uart", "buttons-pmic", "cpufreq-scmi", "ddr-rpmh", "display-scan", "gpu-gen8", "haptic-qcom-hv", "speaker-tfa9865", "torch-pm8350c", "touch-synaptics";
 
 	// Hexagon ADSP + SLPI (remoteproc-adsp@3000000): split DTB (pas 0x24) + main ADSP (pas 1).
 	// Verified from phone.dts (adspslpi_mem @ 0xa1400000/0x5000000, q6_adsp_dtb_mem @ 0xa1380000/0x80000).
@@ -134,6 +134,25 @@
 		// S7F_E0 (pmh0110_f_s7) is shared with 1d84000.ufshc (qcom,vccq-parent-supply): never vote it off.
 		supply-keep-on = "S7F_E0";
 		rf-clock = "C1A_E0";
+	};
+
+	// Adreno 840v2 (Gen8, gen8_2_1, Chip ID 0x44050a01): full 18-level Bin 1 (0xfc) OPP table.
+	// Verified from phone.dts, ColorOS dmesg/sysfs, and msm_kgsl.ko disassembly.
+	gpu {
+		model = "Adreno 840v2";
+		firmware = "fw";
+		chip-id = <0x44050a01>;
+		gmem-kb = <18432>;
+		hang-cycles = <0x00cfffff>;
+		speed-fuse = <0x142>;
+		cpr-fuse = <0x9dc>;
+		highest-bank-bit = <16>;
+		zap-memory = <0x9959a000>;
+		zap-size = <0x2000>;
+		zap-must-authenticate;
+		default-speed = <3>;
+		speeds-khz = <160000 191000 222000 282000 342000 382000 422000 461000 500000 578000 646000 726000 826000 902000 1000000 1050000 1100000 1200000>;
+		speed-levels = <0x32 0x33 0x34 0x36 0x38 0x3c 0x40 0x4c 0x50 0x80 0x90 0xc0 0xe0 0x100 0x180 0x1a0 0x1b0 0x1c0>;
 	};
 
 	// Verified from phone.dts splash_region and Mu-Silicium infiniti MemoryMapLib.c (1272x2772x32).

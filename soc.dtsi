@@ -73,6 +73,20 @@
 		fastrpc-sid-pos = <56>;
 	};
 
+	// Adreno 840v2 (Gen8, gen8_2_1) GPU subsystem blocks (verified from phone.dts).
+	// SM8850 has no host-programmed GPU PDC MMIO (pdc = 0; managed by AOP/RSCC/GMU).
+	adreno {
+		gpu = <0x03d00000>;             // qcom,kgsl-3d0@3d00000 (size 0x40000)
+		gmu = <0x03d37000>;             // qcom,gmu@3d37000 (size 0x68000)
+		gpucc = <0x03d90000>;           // clock-controller@3d90000 (size 0x9800)
+		cx-misc = <0x03d9e000>;         // kgsl_3d0_cx_misc (size 0x2000)
+		rscc = <0x03d50000>;            // kgsl_3d0_rscc (size 0x10000)
+		smmu = <0x03da0000>;            // kgsl-smmu@3da0000 (QSMMU-v500, size 0x40000)
+		pdc = <0>;
+		qfprom = <0x221c8000>;          // qfprom corrected region (speed-bin @ +0x142, cpr-rev @ +0x9dc)
+		tsens = <0x0c22e000>;           // TSENS5 TM (gpuss-0..10)
+	};
+
 	// Temperature, for a board's thermal { }.
 	thermal {
 		tsens = <0x0c229000 0x0c22a000 0x0c22b000 0x0c22c000 0x0c22d000 0x0c22e000 0x0c22f000>; // the TSENS controllers (at most eight), reg "tsens_tm_physical"

@@ -4,7 +4,7 @@
 | --- | --- |
 | Device | OnePlus 15 (`CPH2747`, project `24831`) |
 | SoC | Qualcomm Snapdragon 8 Elite Gen 5 (SM8850 / `canoe` / `kaanapali`); `soc.dtsi` |
-| State | XNU Darwin 27 kernel + hardware driver stack verified on the phone (6 Oryon cores, display/backlight, Synaptics S3910 touch, buttons, RTC, UEFI 2S battery, SCMI CPU perf, RPMh DDR, TSENS thermal, UFSHCI 4.0 native read, PMH0101 torch, PMIH010x HAP530_HV haptics, WCN7861 Bluetooth Peri ROM, Hexagon ADSP + FastRPC + 7 SSC sensors, and AudioReach GPR + dual NXP TFA9866 speakers), last verified 2026-12-21. |
+| State | XNU Darwin 27 kernel + hardware driver stack verified on the phone (6 Oryon cores, display/backlight, Synaptics S3910 touch, buttons, RTC, UEFI 2S battery, SCMI CPU perf, RPMh DDR, TSENS thermal, UFSHCI 4.0 native read, PMH0101 torch, PMIH010x HAP530_HV haptics, WCN7861 Bluetooth Peri ROM, Hexagon ADSP + FastRPC + 7 SSC sensors, AudioReach GPR + dual NXP TFA9866 speakers, and Adreno 840v2 Gen8 GPU + Metal), last verified 2026-12-22. |
 
 With the default configuration (`log-other-cpu` unset and no `storage { }` section), nothing in this procedure writes to the phone's storage. It runs from RAM via UEFI (`xnuloader`); a reboot brings Android / ColorOS back. (Enabling `log-other-cpu` in `loader { }` would write boot logs to a `logdump` partition.) It needs an unlocked bootloader.
 
@@ -26,9 +26,10 @@ With the default configuration (`log-other-cpu` unset and no `storage { }` secti
 | Bluetooth UART | `bluetooth-wcn-uart` / `bt=1` | Seen working on the phone (WCN7861 on QUP3 SE5, Peri ROM wakeup + GETVER; full `bt=2` firmware upload pending) |
 | ADSP & SSC Sensors | `adsp` / `adsp=1 sensors=1` | Seen working on the phone (split PAS `0x24`+`0x1`, `no-pmic-glink`, FastRPC `sensorspd`, 7 sensors: `lsm6dsv` accel/gyro, `ak0991x` mag, `tcs3760` front `wise_rgb` ALS + prox, `pedometer`, `pick_up_motion`) |
 | Audio (Speakers) | `speaker-tfa9865` / `adsp=1 sound=1` (`speaker_probe=1..2`) | Seen working on the phone (AudioReach GPR over `adsp_apps` + dual NXP TFA9866 @ `0x34`/`0x35` on Primary MI2S SD1, 48 kHz 24-bit Q27 audible playback) |
-| GPU / Wi-Fi / Camera | — | Not yet brought up (Adreno 840v2, WCN7861 PCIe Wi-Fi, camera) |
+| GPU (Adreno 840v2) | `gpu-gen8` / `gpu=1 metal=1` | Seen working on the phone (Gen8 `0x44050a01`, GMU HFI v2.7, 18-level Bin 1 OPP table, live iOS 27.2 hardware-accelerated Metal rendering via `HakiosMetal` + Mesa 26.2.5 freedreno) |
+| Wi-Fi / Camera | — | Not yet brought up (WCN7861 PCIe Wi-Fi, camera) |
 
-`tools/device.py add --from https://github.com/kieled/hakios-device-infiniti` and `tools/boards.py status infiniti` (in a checkout of [`kieled/hakios-xnu-kernel`](https://github.com/kieled/hakios-xnu-kernel) on `port/infiniti-sm8850`, or upstream once merged) list every feature with what it still needs.
+`tools/device.py add --from https://github.com/kieled/hakios-device-infiniti` and `tools/boards.py status infiniti` (in a checkout of [`kieled/hakios-xnu-kernel-infiniti`](https://github.com/kieled/hakios-xnu-kernel-infiniti) on `port/infiniti-sm8850`, or upstream once merged) list every feature with what it still needs.
 
 ## Where the values come from
 
@@ -39,10 +40,12 @@ With the default configuration (`log-other-cpu` unset and no `storage { }` secti
   - `touch { }`: `qupv3_se19_spi` (`spi@1a80000`) Synaptics S3910 node, `gcc-kaanapali.c` QUP4 SE0 clocks/RCG, and `pmh0110_d` GPIO9 AVDD enable (`0x390`).
   - `haptic-hv { }`: `qcom,hv-haptics@f000` on `pmih010x@7` (SPMI bus 1) and `hap_cfg_sdam@9d00` on `pmk8850@0`.
   - `bluetooth { }`: `qupv3_se18_4uart` (`0x01994000`), `pmh0104@9` GPIO5 (`0x98c`, SPMI bus 1), and RPMh VRM rails (`S7F_E0` marked `supply-keep-on` because it is shared with `1d84000.ufshc`).
+  - `gpu { }` / `adreno { }`: `qcom,kgsl-3d0@3d00000`, `qcom,gmu@3d37000`, `kgsl-smmu@3da0000` (QSMMU-v500), `qfprom` speed-bin/CPR fuses (`+0x142` / `+0x9dc`), `0x9959a000` zap carveout, and the 18-level Bin 1 OPP table (`160..1200 MHz`).
   - `loader { }`: `splash_region` framebuffer (`0xfc800000`), `uefi-charger`, and `uefi-charger-noself` for SM8850 Qualcomm UEFI charger protocol ABI.
 
 ## What a boot needs besides this package
 
+- The phone's own signed Adreno 840v2 GPU firmware (`gen80200_sqe.fw`, `gen80200_gmu.bin`, `gen80200_zap.mbn`) placed in `/fw/` inside the ramdisk (`gpu=1`).
 - The phone's own signed Hexagon ADSP firmware (`adsp.mdt`, `adsp.b*`, `adsp_dtb.mdt`, `adsp_dtb.b*`) placed in `/fw/` inside the ramdisk (`adsp=1`).
 - Sensor registry files extracted from the phone's vendor/persist sensor directories into `/fw/sensors/` inside the ramdisk, accompanied by `/fw/sensors/manifest` — a newline-delimited, lexicographically sorted list of relative paths under `/fw/sensors/` (for example `json/...` and `registry/...`) that `fastrpc.c` serves to `sensorspd` (`sensors=1`).
 - The phone's own NXP TFA9865/66 speaker container (`/fw/tfa98xx.cnt`) extracted from the phone's vendor firmware into the ramdisk (`adsp=1 sound=1`).
