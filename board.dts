@@ -8,7 +8,7 @@
 	soc = "sm8850";
 
 	// Enabled iteratively as each driver is verified on OnePlus 15 (infiniti).
-	features = "adsp", "battery-uefi", "bluetooth-wcn-uart", "buttons-pmic", "cpufreq-scmi", "ddr-rpmh", "display-scan", "gpu-gen8", "haptic-qcom-hv", "speaker-tfa9865", "torch-pm8350c", "touch-synaptics";
+	features = "adsp", "battery-uefi", "bluetooth-wcn-uart", "buttons-pmic", "cpufreq-scmi", "ddr-rpmh", "display-scan", "gpu-gen8", "haptic-qcom-hv", "mic-wcd9395", "speaker-tfa9865", "torch-pm8350c", "touch-synaptics";
 
 	// Hexagon ADSP + SLPI (remoteproc-adsp@3000000): split DTB (pas 0x24) + main ADSP (pas 1).
 	// Verified from phone.dts (adspslpi_mem @ 0xa1400000/0x5000000, q6_adsp_dtb_mem @ 0xa1380000/0x80000).
@@ -77,7 +77,7 @@
 		name = "the PMK8850's RTC";
 	};
 
-	// The microphones' codec, for the feature "mic-wcd938x": its reset pin is from the tree.
+	// The microphones' codec, for the feature "mic-wcd9395" (WCD9395 over SoundWire v2.0.2): its reset pin is from the tree.
 	mic {
 		codec-reset = <161>;
 	};

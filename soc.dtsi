@@ -36,6 +36,18 @@
 		tlmm = <0x0f100000>;
 	};
 
+	// SM8850 LPASS codec macros, SoundWire v2.0.2 masters (swr2 TX/VA, swr1 RX), and LPI TLMM
+	// (verified from phone.dts; swr3@0x06ab0000 haptics and swr4@0x06ca0000 BT are excluded).
+	lpass {
+		va-macro = <0x07660000>;        // va-macro@7660000
+		tx-macro = <0x06ae0000>;        // tx-macro@6ae0000
+		rx-macro = <0x06ac0000>;        // rx-macro@6ac0000
+		swr2 = <0x07630000>;            // SoundWire v2.0.2 TX/VA master (WCD9395 TX slave 0x000e01170223)
+		swr1 = <0x06ad0000>;            // SoundWire v2.0.2 RX master (WCD9395 RX slave 0x000e02170224)
+		lpi-tlmm = <0x07760000>;        // LPI TLMM (pins 0, 1, 2, 14; slew bit 11 in each pin's own reg)
+		wakeup-reg = <0x0f1a4008>;      // TLMM GPIO 161 wakeup/CFG companion register
+	};
+
 	// The PMIC arbiter (qcom,canoe-spmi-pmic-arb, SPMI v8), verified from phone.dts:
 	// arbiter@c400000 ("core", "chnls", "obsrvr", "chnl_map") + spmi0_bus@c426000 / spmi1_bus@c437000 ("chnl_owner").
 	spmi {
