@@ -20,6 +20,14 @@
 	display {
 		dsi0 = <0x09ac0000>;            // the first DSI controller (cell-index 0), reg "dsi_ctrl"
 		intf1 = <0x0998f000>;           // optional, for "display-scan": the same node's reg "mdp_intf_base"
+		// DPU 13.0 (kaanapali) dual-LM UEFI splash pipes verified via display_probe=1 + dpu_13_0_kaanapali.h:
+		// VIG0 (left 636x2772) + VIG1 (right 636x2772), both with QSEED3lite v3.5 at +0x2000, on CTL_0.
+		dpu-version = <13>;
+		scanout-pipe = <0x0982c000>;
+		scanout-pipe-right = <0x09835000>;
+		scanout-flush-bit = <0>;
+		scanout-flush-bit-right = <1>;
+		ctl0 = <0x09820000>;
 	};
 
 	// The SoC's own pins (TLMM): GPIO 0 starts at 0x0f100000 (upstream kaanapali.dtsi reg = <0 0x0f100000 0 0x300000>;

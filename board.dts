@@ -155,6 +155,13 @@
 		speed-levels = <0x32 0x33 0x34 0x36 0x38 0x3c 0x40 0x4c 0x50 0x80 0x90 0xc0 0xe0 0x100 0x180 0x1a0 0x1b0 0x1c0>;
 	};
 
+	// Verified from phone.dts splash_region (cont_splash_region @ 0xfc800000, size 0x2b00000 = 43 MiB).
+	// Centered punch-hole camera: statusbar-leading-shift is 0.
+	screen {
+		statusbar-leading-shift = <0>;
+		flip-region = <0x2b00000>;
+	};
+
 	// Verified from phone.dts splash_region and Mu-Silicium infiniti MemoryMapLib.c (1272x2772x32).
 	loader {
 		fb-base = <0xfc800000>;
