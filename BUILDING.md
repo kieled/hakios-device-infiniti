@@ -7,7 +7,8 @@ directory of a repository like this one, who writes it and whether it is committ
 Documentation/porting.md, "Or keep it in a repository of your own".
 
 Until the SM8850 driver and board-schema changes are merged into `oosexgang/hakios-xnu-kernel`, use a checkout of
-`https://github.com/kieled/hakios-xnu-kernel-infiniti` on branch `port/infiniti-sm8850`:
+`https://github.com/kieled/hakios-xnu-kernel-infiniti` on branch `port/infiniti-sm8850` (the accompanying Adreno 840v2
+`HakiosMetal` and Mesa 26.2.5 AIR/freedreno changes live on branch `port/infiniti-metal` of the same fork):
 
 ```sh
 make phone FROM=https://github.com/kieled/hakios-device-infiniti DEVICE=infiniti   # this package brought in, the kernel and the loader built, one image
