@@ -4,7 +4,7 @@
 | --- | --- |
 | Device | OnePlus 15 (`CPH2747`, project `24831`) |
 | SoC | Qualcomm Snapdragon 8 Elite Gen 5 (SM8850 / `canoe` / `kaanapali`); `soc.dtsi` |
-| State | XNU Darwin 27.2 (`24B119`) kernel + hardware driver stack + hardware-accelerated iOS 27 userspace verified on the phone (6 Oryon cores, 120 Hz DPU 13 dual-pipe hardware scanout flipping, backlight, Synaptics S3910 touch, buttons, RTC, UEFI 2S battery, SCMI fastchannel CPU DVFS, RPMh DDR, TSENS thermal, UFSHCI 4.0 native read, PMH0101 torch, PMIH010x HAP530_HV haptics, WCN7861 Bluetooth Peri ROM, Hexagon ADSP + FastRPC + 7 SSC sensors, AudioReach GPR + dual NXP TFA9866 speakers, Adreno 840v2 Gen8 GPU + DVFS + Metal `MTLHeap`/Event/Fence, and SpringBoard + Home Screen widgets), last verified 2026-12-23. |
+| State | XNU Darwin 27.2 (`24B119`) kernel + hardware driver stack + hardware-accelerated iOS 27 userspace verified on the phone (6 Oryon cores with PSCI deep idle, 120 Hz DPU 13 dual-pipe hardware scanout flipping + Night Shift colour matrix, backlight, Synaptics S3910 touch, buttons, RTC, UEFI 2S battery, SCMI fastchannel CPU DVFS with `scmi_max`/`scmi_prime_max` thermal caps, RPMh DDR, TSENS thermal, UFSHCI 4.0 native read, PMH0101 torch, PMIH010x HAP530_HV haptics, WCN7861 Bluetooth `bt=2` + BLE discovery, Hexagon ADSP + FastRPC + 7 SSC sensors, AudioReach GPR + dual NXP TFA9866 speakers, Adreno 840v2 Gen8 GPU + 160 MHz idle-floor DVFS + Turnip A840 / `metal2vulkan` / Zink+OSMesa, and 120 Hz smooth SpringBoard + Home Screen widgets), last verified 2026-12-23. |
 
 With the default configuration (`log-other-cpu` unset and no `storage { }` section), nothing in this procedure writes to the phone's storage. It runs from RAM via UEFI (`xnuloader`); a reboot brings Android / ColorOS back. (Enabling `log-other-cpu` in `loader { }` would write boot logs to a `logdump` partition.) It needs an unlocked bootloader.
 
@@ -12,22 +12,22 @@ With the default configuration (`log-other-cpu` unset and no `storage { }` secti
 
 | What | Feature / boot argument | State |
 | --- | --- | --- |
-| Kernel bring-up (6 Oryon cores) | `bootcpu=2 cpus=7` | Seen working on the phone (2026-12-21; 60s+ sustained runs, clean return to loader) |
-| Display & 120 Hz hardware scanout | `display-scan`, `screen { }` / `display_probe=1 fb_scan=1` | Seen working on the phone (`1272x2772` @ 120 Hz, `AD296 P 3 A0020` DSC command panel; DPU 13.0 dual-pipe `VIG0`+`VIG1` on `CTL_0` flipping in 43 MiB `flip-region` with `CURRENT_SRC0_ADDR` latch verification, `0` underruns / `0` missed flushes, clean `flipQuiesce` teardown) |
+| Kernel bring-up (6 Oryon cores) | `bootcpu=2 cpus=7` | Seen working on the phone (2026-12-21; 60s+ sustained runs, PSCI deep idle, clean return to loader) |
+| Display & 120 Hz hardware scanout | `display-scan`, `screen { }` / `display_probe=1 fb_scan=1` | Seen working on the phone (`1272x2772` @ 120 Hz, `AD296 P 3 A0020` DSC command panel; DPU 13.0 dual-pipe `VIG0`+`VIG1` on `CTL_0` flipping in 43 MiB `flip-region` with `CURRENT_SRC0_ADDR` latch verification, Night Shift DSPP PCC display colour matrix, `0` underruns / `0` missed flushes, clean `flipQuiesce` teardown) |
 | Brightness | `backlight { }` / `backlight=2` | Seen working on the phone (MIPI DCS 2-byte MSB-first, `1..3515`, restore `1638`) |
 | Touch | `touch-synaptics` / `touchscreen=1` | Seen working on the phone (Synaptics S3910 TCM v1 on QUP4 SE0 SPI, 10 contacts) |
 | Buttons & RTC | `buttons-pmic`, `rtc { }` / `buttons=1` | Seen working on the phone (PMK8850 PON + RTC, PMH0101 GPIO6 vol-up via SPMI v8) |
 | Battery (UEFI) | `battery-uefi` / `battery=1` | Seen working on the phone (`uefi-charger-noself` ABI, 2S pack telemetry) |
-| CPU frequency & DDR | `cpufreq-scmi`, `ddr-rpmh` / `scmi_perf=2 ddr=2` | Seen working on the phone (SCMI Perf v4.0 fastchannels + per-domain CPU DVFS governor with thermal cooperation and SM8850 prime-cluster sustained fallback; RPMh v3 `MC0`/`SH0`) |
+| CPU frequency & DDR | `cpufreq-scmi`, `ddr-rpmh` / `scmi_perf=2 ddr=2` (`scmi_max=`, `scmi_prime_max=`) | Seen working on the phone (SCMI Perf v4.0 fastchannels + per-domain CPU DVFS governor with `scmi_max`/`scmi_prime_max` thermal caps and SM8850 prime-cluster sustained fallback; RPMh v3 `MC0`/`SH0`) |
 | Temperature | `thermal { }` / `thermal=2` | Seen working on the phone (7 TSENS blocks) |
 | Storage (UFS RO + Native) | `ufs=2 ufs_native=1` | Seen working on the phone (UFSHCI 4.0, 6 LUNs, 32-slot parallel reads verified byte-for-byte) |
 | Flashlight / Torch | `torch-pm8350c` / `torch=2` | Seen working on the phone (PMH0101 flash LED `0x1ee` + Gen2 temp alarm `0x10a`) |
 | Haptics | `haptic-qcom-hv` / `haptic=1..5` | Seen working on the phone (PMIH010x `HAP530_HV` on SPMI bus 1, 0816 LRA FIFO + direct play) |
-| Bluetooth UART | `bluetooth-wcn-uart` / `bt=1` | Seen working on the phone (WCN7861 on QUP3 SE5, Peri ROM wakeup + GETVER; full `bt=2` firmware upload pending) |
+| Bluetooth UART | `bluetooth-wcn-uart` / `bt=2` | Seen working on the phone (WCN7861 on QUP3 SE5, Peri ROM + BT firmware upload, HCI init, BLE discovery, and Darwin 27.2 Bluetooth UI) |
 | ADSP & SSC Sensors | `adsp` / `adsp=1 sensors=1` | Seen working on the phone (split PAS `0x24`+`0x1`, `no-pmic-glink`, FastRPC `sensorspd`, 7 sensors: `lsm6dsv` accel/gyro, `ak0991x` mag, `tcs3760` front `wise_rgb` ALS + prox, `pedometer`, `pick_up_motion`) |
 | Audio (Speakers) | `speaker-tfa9865` / `adsp=1 sound=1` (`speaker_probe=1..2`) | Seen working on the phone (AudioReach GPR over `adsp_apps` + dual NXP TFA9866 @ `0x34`/`0x35` on Primary MI2S SD1, 48 kHz 24-bit Q27 audible playback) |
-| GPU (Adreno 840v2) | `gpu-gen8` / `gpu=1 metal=1` | Seen working on the phone (Gen8 `0x44050a01`, GMU HFI v2.7, 18-level Bin 1 OPP table with dynamic GPU DVFS down to 222 MHz idle and clean `Gen8 slumber` / TZ zap release teardown; `HakiosMetal` + Mesa 26.2.5 freedreno on `port/infiniti-metal` with `MTLHeap`, `MTLEvent`/`MTLSharedEvent`, `MTLFence`, persistent shader disk cache, and zero-copy host buffers; 10/10 Metal self-test pass) |
-| Darwin 27.2 (`24B119`) Userspace | `metal=1` (+ `libhakios-ids.dylib`, `libhakios-sb.dylib`) | Seen working on the phone (hardware-accelerated Lock Screen, SpringBoard, PosterBoard, and Home Screen widgets via `WidgetRenderer_Default` / `chronod`, exact-class 1 Hz clock display-link throttling, ~45–46 C idle) |
+| GPU (Adreno 840v2) | `gpu-gen8` / `gpu=1 metal=1` | Seen working on the phone (Gen8 `0x44050a01`, GMU HFI v2.7, 18-level Bin 1 OPP table with dynamic GPU DVFS down to 160 MHz idle floor (`default-speed = <1>`), touch-triggered GPU boost, and clean `Gen8 slumber` / TZ zap release teardown; Turnip A840 + `metal2vulkan` + Zink/OSMesa, alongside `HakiosMetal` + Mesa freedreno) |
+| Darwin 27.2 (`24B119`) Userspace | `metal=1` (+ `libhakios-ids.dylib`, `libhakios-sb.dylib`) | Seen working on the phone (120 Hz smooth hardware-accelerated Lock Screen, SpringBoard, PosterBoard, and Home Screen widgets via `WidgetRenderer_Default` / `chronod`, Night Shift colour matrix, exact-class 1 Hz clock display-link throttling, ~45–46 C idle) |
 | Wi-Fi / Camera / Microphones | — | Not yet brought up (WCN7861 PCIe Wi-Fi, camera, WCD939x mic path) |
 
 `tools/device.py add --from https://github.com/kieled/hakios-device-infiniti` and `tools/boards.py status infiniti` (in a checkout of [`kieled/hakios-xnu-kernel-infiniti`](https://github.com/kieled/hakios-xnu-kernel-infiniti) on `port/infiniti-sm8850`, or upstream once merged) list every feature with what it still needs.
@@ -42,7 +42,7 @@ With the default configuration (`log-other-cpu` unset and no `storage { }` secti
   - `touch { }`: `qupv3_se19_spi` (`spi@1a80000`) Synaptics S3910 node, `gcc-kaanapali.c` QUP4 SE0 clocks/RCG, and `pmh0110_d` GPIO9 AVDD enable (`0x390`).
   - `haptic-hv { }`: `qcom,hv-haptics@f000` on `pmih010x@7` (SPMI bus 1) and `hap_cfg_sdam@9d00` on `pmk8850@0`.
   - `bluetooth { }`: `qupv3_se18_4uart` (`0x01994000`), `pmh0104@9` GPIO5 (`0x98c`, SPMI bus 1), and RPMh VRM rails (`S7F_E0` marked `supply-keep-on` because it is shared with `1d84000.ufshc`).
-  - `gpu { }` / `adreno { }`: `qcom,kgsl-3d0@3d00000`, `qcom,gmu@3d37000`, `kgsl-smmu@3da0000` (QSMMU-v500), `qfprom` speed-bin/CPR fuses (`+0x142` / `+0x9dc`), `0x9959a000` zap carveout, and the 18-level Bin 1 OPP table (`160..1200 MHz`).
+  - `gpu { }` / `adreno { }`: `qcom,kgsl-3d0@3d00000`, `qcom,gmu@3d37000`, `kgsl-smmu@3da0000` (QSMMU-v500), `qfprom` speed-bin/CPR fuses (`+0x142` / `+0x9dc`), `0x9959a000` zap carveout, and the 18-level Bin 1 OPP table (`160..1200 MHz`, `default-speed = <1>` 160 MHz idle floor).
 
 ## What a boot needs besides this package
 

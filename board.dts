@@ -156,7 +156,7 @@
 		zap-memory = <0x9959a000>;
 		zap-size = <0x2000>;
 		zap-must-authenticate;
-		default-speed = <3>;
+		default-speed = <1>;
 		speeds-khz = <160000 191000 222000 282000 342000 382000 422000 461000 500000 578000 646000 726000 826000 902000 1000000 1050000 1100000 1200000>;
 		speed-levels = <0x32 0x33 0x34 0x36 0x38 0x3c 0x40 0x4c 0x50 0x80 0x90 0xc0 0xe0 0x100 0x180 0x1a0 0x1b0 0x1c0>;
 	};
