@@ -128,12 +128,18 @@
 		enable-bus = <1>;
 		enable-power-source = <1>;
 		peri-rom;
+		interrupt = <587>;
 		sw-ctrl = <18>;
 		supplies = "L2G_E0", "L3G_E0", "S1J_E1", "S2J_E1", "S7F_E0", "S8F_E0";
 		supply-mv = <1800 1200 892 892 1328 1876>;
 		// S7F_E0 (pmh0110_f_s7) is shared with 1d84000.ufshc (qcom,vccq-parent-supply): never vote it off.
 		supply-keep-on = "S7F_E0";
 		rf-clock = "C1A_E0";
+		firmware = "fw";
+		peri-rampatch = "brhperifw20.tlv";
+		peri-nvm = "brhperinv20.bin";
+		rampatch = "brhbtfw20.tlv";
+		nvm = "brhbtnv20.bin";
 	};
 
 	// Adreno 840v2 (Gen8, gen8_2_1, Chip ID 0x44050a01): full 18-level Bin 1 (0xfc) OPP table.
