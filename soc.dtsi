@@ -119,6 +119,18 @@
 		doorbell = <0x104>;
 	};
 
+	// SM8850 PCIe Gen3x2 root complex 0 (PARF, QMP PHY, TCSR CLKREF, DesignWare RC DBI/iATU/CFG/MEM32).
+	pcie {
+		parf = <0x01c00000>;
+		phy = <0x01c06000>;
+		tcsr-clkref = <0x01fd5044>;
+		dbi = <0x40000000>;
+		atu = <0x40001000>;
+		cfg = <0x40100000>;
+		mem32 = <0x40300000>;
+		mem32-size = <0x03d00000>;
+	};
+
 	// What the loader (arch/arm64/boot/) tells the kernel of the machine, for boards with a loader { } section.
 	platform {
 		io-base = <0x00100000>;         // covers GCC (0x00100000) through APSS/RPMh (0x18920000+)

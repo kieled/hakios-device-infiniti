@@ -8,7 +8,7 @@
 	soc = "sm8850";
 
 	// Enabled iteratively as each driver is verified on OnePlus 15 (infiniti).
-	features = "adsp", "battery-uefi", "bluetooth-wcn-uart", "buttons-pmic", "cpufreq-scmi", "ddr-rpmh", "display-scan", "gpu-gen8", "haptic-qcom-hv", "mic-wcd9395", "speaker-tfa9865", "torch-pm8350c", "touch-synaptics";
+	features = "adsp", "battery-uefi", "bluetooth-wcn-uart", "buttons-pmic", "cpufreq-scmi", "ddr-rpmh", "display-scan", "gpu-gen8", "haptic-qcom-hv", "mic-wcd9395", "pcie-wcn7861", "speaker-tfa9865", "torch-pm8350c", "touch-synaptics";
 
 	// Hexagon ADSP + SLPI (remoteproc-adsp@3000000): split DTB (pas 0x24) + main ADSP (pas 1).
 	// Verified from phone.dts (adspslpi_mem @ 0xa1400000/0x5000000, q6_adsp_dtb_mem @ 0xa1380000/0x80000).
@@ -143,6 +143,16 @@
 		nvm = "brhbtnv20.bin";
 	};
 
+	// WCN7861 (17cb:110e) on PCIe RC0: TLMM control and sideband GPIOs.
+	pcie {
+		wlan-en = <16>;
+		sw-ctrl = <18>;
+		wlan-sw-ctrl = <19>;
+		perst = <102>;
+		clkreq = <103>;
+		wake = <104>;
+	};
+
 	// Adreno 840v2 (Gen8, gen8_2_1, Chip ID 0x44050a01): full 18-level Bin 1 (0xfc) OPP table.
 	// Verified from phone.dts, ColorOS dmesg/sysfs, and msm_kgsl.ko disassembly.
 	gpu {
@@ -163,9 +173,10 @@
 	};
 
 	// Verified from phone.dts splash_region (cont_splash_region @ 0xfc800000, size 0x2b00000 = 43 MiB).
-	// Centered punch-hole camera: statusbar-leading-shift is 0.
+	// Centered punch-hole camera on 1272x2772 (1242x2688 @3x scaled): shift leading clock outward by -15 pt
+	// (32-bit two's-complement cell 0xfffffff1) so 4/5-char times match the ~65 px right-bezel battery margin.
 	screen {
-		statusbar-leading-shift = <0>;
+		statusbar-leading-shift = <0xfffffff1>;
 		flip-region = <0x2b00000>;
 	};
 
