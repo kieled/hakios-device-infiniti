@@ -67,6 +67,7 @@
 		smem = <0x81d00000>;            // smem_region@81d00000
 		smem-size = <0x200000>;
 		smem-lock = <0x01f43000>;       // tcsr_mutex_block@1f40000 + hwlock 3 * 0x1000
+		aop-stats = <0x0c3f0000>;       // rpmh-stats-v4@c3f0000 (aosd/cxsd/ddr)
 	};
 
 	// RPMh (verified from phone.dts: aop_cmd_db_region@81c60000 and apps_rsc@18900000 drv-2).
