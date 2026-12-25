@@ -50,12 +50,13 @@
 		floor-mhz = <1000 1100>;
 	};
 
-	// Hardware keys on PMK8850 (slave 0, pon@1300) and PMH0101 (slave 1, GPIO6 = 0x88+5 = 0x8d).
+	// Hardware keys on PMK8850 (slave 0, pon@1300: power on KPDPWR_N, volume up on RESIN_N)
+	// and PMH0101 (slave 1, GPIO6 = 0x88+5 = 0x8d: volume down, active-low).
 	buttons {
 		pon = <0x013>;
 		pon-name = "the PMK8850's power-on block";
-		volume-up = <0x18d>;
-		volume-up-name = "GPIO6 of the PMH0101";
+		volume-down = <0x18d>;
+		volume-down-name = "GPIO6 of the PMH0101";
 	};
 
 	// The panel: qcom,mdss_dsi_panel_AD296_P_3_A0020_dsc_cmd ("AD296 P 3 A0020 dsc cmd mode panel")
