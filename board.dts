@@ -8,7 +8,7 @@
 	soc = "sm8850";
 
 	// Enabled iteratively as each driver is verified on OnePlus 15 (infiniti).
-	features = "adsp", "battery-uefi", "bluetooth-wcn-uart", "buttons-pmic", "cpufreq-scmi", "ddr-rpmh", "display-scan", "gpu-gen8", "haptic-qcom-hv", "mic-wcd9395", "pcie-wcn7861", "speaker-tfa9865", "torch-pm8350c", "touch-synaptics";
+	features = "adsp", "battery-uefi", "bluetooth-wcn-uart", "buttons-pmic", "cpufreq-scmi", "ddr-rpmh", "display-scan", "gpu-gen8", "haptic-qcom-hv", "mic-wcd9395", "pcie-wcn7861", "speaker-tfa9865", "torch-pm8350c", "touch-synaptics", "usb-sm8850";
 
 	// Hexagon ADSP + SLPI (remoteproc-adsp@3000000): split DTB (pas 0x24) + main ADSP (pas 1).
 	// Verified from phone.dts (adspslpi_mem @ 0xa1400000/0x5000000, q6_adsp_dtb_mem @ 0xa1380000/0x80000).
